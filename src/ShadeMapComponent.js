@@ -663,21 +663,34 @@ const ShadeMapComponent = forwardRef((props, ref) => {
         }),
       });
       const durationMs = Date.now() - startedAt;
+      console.info('[SHADE-STRIP][RESPONSE]', { status: res.status, durationMs });
+      
+      const data = await res.json();
+      console.info('[SHADE-STRIP][DATA]', {
+        apiStatus: data && data.status,
+        message: data && data.message,
+        resultLength: data && data.result ? data.result.length : 0
+      });
+
+      // API 응답의 status 확인
+      if (data && data.status === 400) {
+        // 400 에러인 경우 message와 함께 에러 객체 반환
+        throw new Error(data.message || '그늘 정보를 불러올 수 없습니다.');
+      }
+
       if (!res.ok) {
         console.error('[SHADE-STRIP][RESPONSE][ERROR_STATUS]', { status: res.status, durationMs });
         throw new Error(`HTTP ${res.status}`);
       }
-      console.info('[SHADE-STRIP][RESPONSE]', { status: res.status, durationMs });
-      const data = await res.json();
+
       const result = Array.isArray(data && data.result) ? data.result : [];
-      console.info('[SHADE-STRIP][DATA]', {
-        apiStatus: data && data.status,
-        message: data && data.message,
-        resultLength: result.length
-      });
       renderStripsFromResult(result);
+      
+      // 성공 시에도 message가 있으면 반환
+      return data;
     } catch (err) {
       console.error('[SHADE-STRIP][FETCH_ERROR]', err);
+      throw err;
     } finally {
       setIsLoading(false);
     }

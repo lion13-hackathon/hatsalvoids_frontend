@@ -3,6 +3,7 @@ import "./App.css";
 import ShadeMapComponent from "./ShadeMapComponent";
 import WebSocketService from "./WebSocketService";
 import ErrorMessagePopup from "./ErrorMessagePopup";
+import TimeSettingPopup from "./TimeSettingPopup";
 
 function App() {
   const [currentTime, setCurrentTime] = useState(new Date());
@@ -26,6 +27,7 @@ function App() {
   const [isWebSocketLoading, setIsWebSocketLoading] = useState(false);
   const [errorPopupVisible, setErrorPopupVisible] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
+  const [timeSettingPopupVisible, setTimeSettingPopupVisible] = useState(false);
 
   // 웹소켓 서비스 초기화
   const webSocketService = WebSocketService();
@@ -34,6 +36,56 @@ function App() {
   const closeErrorPopup = () => {
     setErrorPopupVisible(false);
     setErrorMessage("");
+  };
+
+  // 시간 설정 팝업 열기 함수
+  const openTimeSettingPopup = () => {
+    setTimeSettingPopupVisible(true);
+  };
+
+  // 시간 설정 팝업 닫기 함수
+  const closeTimeSettingPopup = () => {
+    setTimeSettingPopupVisible(false);
+  };
+
+  // 시간 설정 완료 함수
+  const handleTimeSelect = async (selectedDateTime) => {
+    try {
+      // 현재 위치 가져오기
+      const location = await getCurrentLocation();
+
+      // 선택된 시간을 ISO 형식으로 변환
+      const selectedTime = selectedDateTime.toISOString();
+
+      // ShadeMapComponent에 그늘 로드 요청 전달
+      if (shadeMapRef.current) {
+        const result = await shadeMapRef.current.loadShades(location, selectedTime);
+        
+        // API 응답의 message가 있는 경우 팝업으로 표시
+        if (result && result.message) {
+          console.info('[HANDLE_TIME_SELECT][API_MESSAGE]', result.message);
+          setErrorMessage(result.message);
+          setErrorPopupVisible(true);
+        }
+      }
+    } catch (error) {
+      console.error("[HANDLE_TIME_SELECT][ERROR]", error);
+      // 위치 정보 오류가 있는 경우
+      if (
+        error.message.includes("위치") ||
+        error.message.includes("Geolocation")
+      ) {
+        console.warn("[HANDLE_TIME_SELECT][FALLBACK] 기본 위치 사용");
+        setErrorMessage(
+          "위치 정보를 불러오는데에 문제가 있어요. 다시 시도해주세요."
+        );
+        setErrorPopupVisible(true);
+      } else {
+        // API 에러 메시지 표시
+        setErrorMessage(error.message || "그늘 정보를 불러오는데 실패했습니다.");
+        setErrorPopupVisible(true);
+      }
+    }
   };
 
   // 현재 위치 가져오기 함수
@@ -107,20 +159,30 @@ function App() {
 
       // ShadeMapComponent에 그늘 로드 요청 전달
       if (shadeMapRef.current) {
-        await shadeMapRef.current.loadShades(location, currentTime);
+        const result = await shadeMapRef.current.loadShades(location, currentTime);
+        
+        // API 응답의 message가 있는 경우 팝업으로 표시
+        if (result && result.message) {
+          console.info('[HANDLE_LOAD_SHADES][API_MESSAGE]', result.message);
+          setErrorMessage(result.message);
+          setErrorPopupVisible(true);
+        }
       }
     } catch (error) {
       console.error("[HANDLE_LOAD_SHADES][ERROR]", error);
-      // 위치 정보 오류가 있어도 기본 위치로 그늘 데이터 조회
+      // 위치 정보 오류가 있는 경우
       if (
         error.message.includes("위치") ||
         error.message.includes("Geolocation")
       ) {
         console.warn("[HANDLE_LOAD_SHADES][FALLBACK] 기본 위치 사용");
-        // 에러 팝업 표시
         setErrorMessage(
           "위치 정보를 불러오는데에 문제가 있어요. 다시 시도해주세요."
         );
+        setErrorPopupVisible(true);
+      } else {
+        // API 에러 메시지 표시
+        setErrorMessage(error.message || "그늘 정보를 불러오는데 실패했습니다.");
         setErrorPopupVisible(true);
       }
     }
@@ -294,6 +356,14 @@ function App() {
           <div className="container">
             <div className="button-group">
               <button
+                onClick={openTimeSettingPopup}
+                className="action-button time-button"
+                title="시간 설정"
+              >
+                <img src="images/settings.svg" alt="설정" width={20} height={20} />
+              </button>
+
+              <button
                 onClick={handleLoadShades}
                 disabled={isLoading || isLocationLoading}
                 className="action-button shade-button"
@@ -302,7 +372,7 @@ function App() {
                   ? "위치 확인 중..."
                   : isLoading
                   ? "그늘 로딩 중..."
-                  : "현재 위치 그늘"}
+                  : "그늘 보기"}
               </button>
 
               <button
@@ -333,6 +403,13 @@ function App() {
           message={errorMessage}
           isVisible={errorPopupVisible}
           onClose={closeErrorPopup}
+        />
+
+        {/* 시간 설정 팝업 */}
+        <TimeSettingPopup
+          isVisible={timeSettingPopupVisible}
+          onClose={closeTimeSettingPopup}
+          onTimeSelect={handleTimeSelect}
         />
       </div>
     </>

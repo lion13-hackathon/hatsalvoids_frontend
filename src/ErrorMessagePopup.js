@@ -1,16 +1,22 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 
 const ErrorMessagePopup = ({ message, isVisible, onClose }) => {
+  const [isClosing, setIsClosing] = useState(false);
+
   useEffect(() => {
     if (isVisible) {
-      // 5초 후 자동으로 닫기
+      setIsClosing(false);
+      // 3초 후 자동으로 닫기
       const timer = setTimeout(() => {
-        onClose();
+        setIsClosing(true);
+        setTimeout(() => {
+          onClose();
+        }, 300); // 애니메이션 완료 후 실제로 닫기
       }, 3000);
 
       return () => clearTimeout(timer);
     }
-  }, [isVisible, onClose]);
+  }, [isVisible]);
 
   if (!isVisible) return null;
 
@@ -28,7 +34,7 @@ const ErrorMessagePopup = ({ message, isVisible, onClose }) => {
       boxShadow: '0 4px 12px rgba(255, 140, 0, 0.3)',
       maxWidth: '300px',
       textAlign: 'center',
-      animation: 'slideDown 0.3s ease-out'
+      animation: isClosing ? 'slideUp 0.3s ease-in' : 'slideDown 0.3s ease-out'
     }}>
       <div style={{
         color: '#ff8c00',
@@ -48,6 +54,17 @@ const ErrorMessagePopup = ({ message, isVisible, onClose }) => {
             to {
               opacity: 1;
               transform: translateX(-50%) translateY(0);
+            }
+          }
+          
+          @keyframes slideUp {
+            from {
+              opacity: 1;
+              transform: translateX(-50%) translateY(0);
+            }
+            to {
+              opacity: 0;
+              transform: translateX(-50%) translateY(-20px);
             }
           }
         `}
