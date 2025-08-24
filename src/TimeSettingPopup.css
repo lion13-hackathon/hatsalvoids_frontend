@@ -1,0 +1,186 @@
+.time-setting-popup-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-color: rgba(0, 0, 0, 0.5);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 1000;
+  animation: fadeIn 0.3s ease-out;
+}
+
+.time-setting-popup {
+  background: white;
+  border-radius: 16px;
+  padding: 24px;
+  width: 320px;
+  max-width: 90vw;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.12);
+  animation: slideIn 0.3s ease-out;
+}
+
+.time-setting-header {
+  text-align: center;
+  margin-bottom: 20px;
+}
+
+.time-setting-header h3 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+  color: #333;
+}
+
+.time-setting-content {
+  margin-bottom: 24px;
+}
+
+.time-setting-row {
+  margin-bottom: 16px;
+}
+
+.time-setting-row label {
+  display: block;
+  margin-bottom: 8px;
+  font-size: 14px;
+  font-weight: 500;
+  color: #555;
+}
+
+.time-setting-input {
+  width: 100%;
+  padding: 12px;
+  border: 2px solid #e1e5e9;
+  border-radius: 8px;
+  font-size: 14px;
+  transition: border-color 0.2s ease;
+  box-sizing: border-box;
+}
+
+.time-setting-input:focus {
+  outline: none;
+  border-color: #2196F3;
+}
+
+.time-selector {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.time-setting-select {
+  flex: 1;
+  padding: 12px;
+  border: 2px solid #e1e5e9;
+  border-radius: 8px;
+  font-size: 14px;
+  background-color: white;
+  transition: border-color 0.2s ease;
+}
+
+.time-setting-select:focus {
+  outline: none;
+  border-color: #2196F3;
+}
+
+.time-separator {
+  font-size: 18px;
+  font-weight: 600;
+  color: #666;
+  margin: 0 4px;
+}
+
+.time-setting-actions {
+  display: flex;
+  gap: 12px;
+}
+
+.time-setting-button {
+  flex: 1;
+  padding: 12px 16px;
+  border: none;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.time-setting-button.primary {
+  background-color: #2196F3;
+  color: white;
+}
+
+.time-setting-button.primary:hover:not(:disabled) {
+  background-color: #1976D2;
+  transform: translateY(-1px);
+}
+
+.time-setting-button.primary:disabled {
+  background-color: #ccc;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.time-setting-button.secondary {
+  background-color: #f5f5f5;
+  color: #666;
+}
+
+.time-setting-button.secondary:hover {
+  background-color: #e0e0e0;
+  transform: translateY(-1px);
+}
+
+/* 애니메이션 */
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes slideIn {
+  from {
+    opacity: 0;
+    transform: translateY(-20px) scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* 팝업 닫기 애니메이션 */
+.time-setting-popup-overlay.closing {
+  animation: fadeOut 0.3s ease-in;
+}
+
+.time-setting-popup.closing {
+  animation: slideOut 0.3s ease-in;
+}
+
+@keyframes fadeOut {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes slideOut {
+  from {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-20px) scale(0.95);
+  }
+}

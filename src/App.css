@@ -195,6 +195,32 @@ body {
   cursor: not-allowed;
 }
 
+.time-button {
+  background: #ffffff;
+  border: 1px solid #6c757d;
+  color: #6c757d;
+  min-width: 60px;
+  padding: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.time-button:hover {
+  background: #f8f9fa;
+  border-color: #495057;
+  color: #495057;
+}
+
+.time-button img {
+  filter: brightness(0.7);
+  transition: filter 0.2s ease;
+}
+
+.time-button:hover img {
+  filter: brightness(0.5);
+}
+
 .location-error {
   margin-top: 12px;
   padding: 8px 12px;
