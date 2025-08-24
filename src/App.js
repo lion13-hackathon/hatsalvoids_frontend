@@ -1,12 +1,149 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import "./App.css";
 import ShadeMapComponent from "./ShadeMapComponent";
+import WebSocketService from './WebSocketService';
+import ErrorMessagePopup from './ErrorMessagePopup';
 
 function App() {
   const [currentTime, setCurrentTime] = useState(new Date());
   const [weatherData, setWeatherData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  
+  // ShadeMapComponent ref
+  const shadeMapRef = useRef();
+  
+  // 버튼 관련 상태들
+  const [isLoading, setIsLoading] = useState(false);
+  const [isLocationLoading, setIsLocationLoading] = useState(false);
+  const [currentLocation, setCurrentLocation] = useState(null);
+  const [locationError, setLocationError] = useState(null);
+  const [isFindingStores, setIsFindingStores] = useState(false);
+  const [isWebSocketConnected, setIsWebSocketConnected] = useState(false);
+  const [isWebSocketLoading, setIsWebSocketLoading] = useState(false);
+  const [errorPopupVisible, setErrorPopupVisible] = useState(false);
+  const [errorMessage, setErrorMessage] = useState('');
+
+  // 웹소켓 서비스 초기화
+  const webSocketService = WebSocketService();
+
+  // 에러 팝업 닫기 함수
+  const closeErrorPopup = () => {
+    setErrorPopupVisible(false);
+    setErrorMessage('');
+  };
+
+  // 현재 위치 가져오기 함수
+  const getCurrentLocation = () => {
+    return new Promise((resolve, reject) => {
+      if (!navigator.geolocation) {
+        reject(new Error('Geolocation이 지원되지 않는 브라우저입니다.'));
+        return;
+      }
+
+      setIsLocationLoading(true);
+      setLocationError(null);
+
+      navigator.geolocation.getCurrentPosition(
+        (position) => {
+          const { latitude, longitude } = position.coords;
+          const location = { latitude, longitude };
+          setCurrentLocation(location);
+          setIsLocationLoading(false);
+          console.info('[LOCATION][SUCCESS]', location);
+          resolve(location);
+        },
+        (error) => {
+          setIsLocationLoading(false);
+          let errorMessage = '위치 정보를 가져올 수 없습니다.';
+          
+          switch (error.code) {
+            case error.PERMISSION_DENIED:
+              errorMessage = '위치 정보 접근이 거부되었습니다.';
+              break;
+            case error.POSITION_UNAVAILABLE:
+              errorMessage = '위치 정보를 사용할 수 없습니다.';
+              break;
+            case error.TIMEOUT:
+              errorMessage = '위치 정보 요청이 시간 초과되었습니다.';
+              break;
+            default:
+              errorMessage = '알 수 없는 오류가 발생했습니다.';
+              break;
+          }
+          
+          setLocationError(errorMessage);
+          console.error('[LOCATION][ERROR]', { code: error.code, message: error.message });
+          reject(new Error(errorMessage));
+        },
+        {
+          enableHighAccuracy: true,
+          timeout: 10000,
+          maximumAge: 300000 // 5분
+        }
+      );
+    });
+  };
+
+  // 현재 시각을 ISO 형식으로 가져오기
+  const getCurrentTime = () => {
+    return new Date().toISOString();
+  };
+
+  // 그늘 로드 함수
+  const handleLoadShades = async () => {
+    try {
+      // 현재 위치 가져오기
+      const location = await getCurrentLocation();
+      
+      // 현재 시각 가져오기
+      const currentTime = getCurrentTime();
+      
+      // ShadeMapComponent에 그늘 로드 요청 전달
+      if (shadeMapRef.current) {
+        await shadeMapRef.current.loadShades(location, currentTime);
+      }
+
+    } catch (error) {
+      console.error('[HANDLE_LOAD_SHADES][ERROR]', error);
+      // 위치 정보 오류가 있어도 기본 위치로 그늘 데이터 조회
+      if (error.message.includes('위치') || error.message.includes('Geolocation')) {
+        console.warn('[HANDLE_LOAD_SHADES][FALLBACK] 기본 위치 사용');
+        // 에러 팝업 표시
+        setErrorMessage('위치 정보를 불러오는데에 문제가 있어요. 다시 시도해주세요.');
+        setErrorPopupVisible(true);
+      }
+    }
+  };
+
+  // 주변 가게 찾기 함수
+  const handleFindNearbyStores = async () => {
+    try {
+      setIsFindingStores(true);
+      
+      // 현재 위치 가져오기
+      const location = await getCurrentLocation();
+      
+      // ShadeMapComponent에 주변 가게 찾기 요청 전달
+      if (shadeMapRef.current) {
+        await shadeMapRef.current.findNearbyStores(location);
+      }
+
+      console.info('[FIND_NEARBY_STORES][SUCCESS]', location);
+    } catch (error) {
+      console.error('[FIND_NEARBY_STORES][ERROR]', error);
+      
+      // 위치 정보 오류가 있다면 에러 메시지 팝업만 노출
+      if (error.message.includes('위치') || error.message.includes('Geolocation')) {
+        setErrorMessage('위치 정보를 가져올 수 없습니다. 위치 권한을 허용해 주세요.');
+        setErrorPopupVisible(true);
+        return;
+      }
+    } finally {
+      setIsFindingStores(false);
+      setIsWebSocketLoading(false);
+    }
+  };
 
   useEffect(() => {
     // 1. 현재 시간 업데이트
@@ -111,11 +248,52 @@ function App() {
               </div>
               <h1 className="main-title">지금, 어디로 가시나요?</h1>
               <div className="map-container">
-                <ShadeMapComponent />
+                <ShadeMapComponent ref={shadeMapRef} />
               </div>
             </div>
           </section>
         </main>
+
+        {/* 하단 버튼 영역 */}
+        <div className="bottom-button-container">
+          <div className="container">
+            <div className="button-group">
+              <button
+                onClick={handleLoadShades}
+                disabled={isLoading || isLocationLoading}
+                className="action-button shade-button"
+              >
+                {isLocationLoading ? '위치 확인 중...' : 
+                 isLoading ? '그늘 로딩 중...' : 
+                 '현재 위치 그늘'}
+              </button>
+              
+              <button
+                onClick={handleFindNearbyStores}
+                disabled={isFindingStores || isLocationLoading || isWebSocketLoading}
+                className="action-button store-button"
+              >
+                {isFindingStores ? '가게 찾는 중...' : 
+                 isLocationLoading ? '위치 확인 중...' : 
+                 isWebSocketLoading ? '연결 중...' :
+                 '주변 가게 찾기'}
+              </button>
+            </div>
+            
+            {locationError && (
+              <div className="location-error">
+                {locationError}
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* 에러 팝업 */}
+        <ErrorMessagePopup
+          message={errorMessage}
+          isVisible={errorPopupVisible}
+          onClose={closeErrorPopup}
+        />
       </div>
     </>
   );

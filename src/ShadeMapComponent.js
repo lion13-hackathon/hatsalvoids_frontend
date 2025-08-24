@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState, useImperativeHandle, forwardRef } from 'react';
 import Map from 'ol/Map';
 import View from 'ol/View';
 import TileLayer from 'ol/layer/Tile';
@@ -15,7 +15,7 @@ import WebSocketService from './WebSocketService';
 import BuildingMarkerComponent from './BuildingMarkerComponent';
 import ErrorMessagePopup from './ErrorMessagePopup';
 
-const ShadeMapComponent = () => {
+const ShadeMapComponent = forwardRef((props, ref) => {
   const mapRef = useRef();
   const mapInstanceRef = useRef();
   const stripSourceRef = useRef();
@@ -46,6 +46,77 @@ const ShadeMapComponent = () => {
 
   const SHADES_RADIUS = 50; // 그늘 반경
   const FETCH_SHOP_RADIUS = 100; // 가게 반경
+
+  // 웹소켓 서비스 초기화
+  const webSocketService = WebSocketService();
+
+  // App.js에서 호출할 수 있는 메서드들
+  useImperativeHandle(ref, () => ({
+    loadShades: async (location, currentTime) => {
+      try {
+        // 그늘 데이터 조회
+        await fetchShades({
+          latitude: location.latitude,
+          longitude: location.longitude,
+          radius: SHADES_RADIUS,
+          time: currentTime,
+          zoneId: 'Asia/Seoul'
+        });
+      } catch (error) {
+        console.error('[LOAD_SHADES][ERROR]', error);
+        throw error;
+      }
+    },
+    
+    findNearbyStores: async (location) => {
+      try {
+        // 기존 마커 제거 (팝업은 유지)
+        if (markerComponentRef.current) {
+          markerComponentRef.current.clearMarkers();
+        }
+
+        // 웹소켓을 통해 주변 건물 정보 요청
+        setIsWebSocketLoading(true);
+        await webSocketService.sendBuildingRequest(
+          location,
+          FETCH_SHOP_RADIUS, // 반경 100m
+          (payload) => {
+            console.info('[BUILDING][RECEIVED]', payload);
+            
+            // 마커 추가 - 상세 로그 추가
+            if (markerComponentRef.current && payload) {
+              console.info('[BUILDING][ADDING_MARKER]', {
+                buildingName: payload.buildingName,
+                coordinates: [payload.x, payload.y],
+                category: payload.category
+              });
+              
+              const result = markerComponentRef.current.addMarker(payload);
+              console.info('[BUILDING][MARKER_ADDED]', { 
+                success: !!result,
+                payload: payload 
+              });
+            } else {
+              console.error('[BUILDING][MARKER_ADD_FAILED]', {
+                hasMarkerComponent: !!markerComponentRef.current,
+                hasPayload: !!payload,
+                payload: payload
+              });
+            }
+            
+            setIsWebSocketConnected(true);
+            setIsWebSocketLoading(false);
+          }
+        );
+      } catch (error) {
+        console.error('[FIND_NEARBY_STORES][ERROR]', error);
+        throw error;
+      } finally {
+        setIsFindingStores(false);
+        setIsWebSocketLoading(false);
+      }
+    }
+  }));
 
   // 에러 팝업 닫기 함수
   const closeErrorPopup = () => {
@@ -612,100 +683,12 @@ const ShadeMapComponent = () => {
     }
   };
 
-  const handleLoadShades = async () => {
-    try {
-      // 현재 위치 가져오기
-      const location = await getCurrentLocation();
-      
-      // 현재 시각 가져오기
-      const currentTime = getCurrentTime();
-      
-      // 그늘 데이터 조회
-      await fetchShades({
-        latitude: location.latitude,
-        longitude: location.longitude,
-        radius: SHADES_RADIUS,
-        time: currentTime,
-        zoneId: 'Asia/Seoul'
-      });
 
-    } catch (error) {
-      console.error('[HANDLE_LOAD_SHADES][ERROR]', error);
-      // 위치 정보 오류가 있어도 기본 위치로 그늘 데이터 조회
-      if (error.message.includes('위치') || error.message.includes('Geolocation')) {
-        console.warn('[HANDLE_LOAD_SHADES][FALLBACK] 기본 위치 사용');
-        // 에러 팝업 표시
-        setErrorMessage('위치 정보를 불러오는데에 문제가 있어요. 다시 시도해주세요.');
-        setErrorPopupVisible(true);
-      }
-    }
-  };
 
   // 웹소켓 서비스 초기화
-  const webSocketService = WebSocketService();
+  // const webSocketService = WebSocketService(); // This line is now redundant as it's handled by useImperativeHandle
 
-  // 주변 가게 찾기 함수
-  const handleFindNearbyStores = async () => {
-    try {
-      setIsFindingStores(true);
-      
-      // 현재 위치 가져오기
-      const location = await getCurrentLocation();
-      
-      // 기존 마커 제거 (팝업은 유지)
-      if (markerComponentRef.current) {
-        markerComponentRef.current.clearMarkers();
-      }
 
-      // 웹소켓을 통해 주변 건물 정보 요청
-      setIsWebSocketLoading(true);
-      await webSocketService.sendBuildingRequest(
-        location,
-        FETCH_SHOP_RADIUS, // 반경 200m
-        (payload) => {
-          console.info('[BUILDING][RECEIVED]', payload);
-          
-          // 마커 추가 - 상세 로그 추가
-          if (markerComponentRef.current && payload) {
-            console.info('[BUILDING][ADDING_MARKER]', {
-              buildingName: payload.buildingName,
-              coordinates: [payload.x, payload.y],
-              category: payload.category
-            });
-            
-            const result = markerComponentRef.current.addMarker(payload);
-            console.info('[BUILDING][MARKER_ADDED]', { 
-              success: !!result,
-              payload: payload 
-            });
-          } else {
-            console.error('[BUILDING][MARKER_ADD_FAILED]', {
-              hasMarkerComponent: !!markerComponentRef.current,
-              hasPayload: !!payload,
-              payload: payload
-            });
-          }
-          
-          setIsWebSocketConnected(true);
-          setIsWebSocketLoading(false);
-        }
-      );
-
-      console.info('[FIND_NEARBY_STORES][SUCCESS]', location);
-    } catch (error) {
-      console.error('[FIND_NEARBY_STORES][ERROR]', error);
-      
-      // 위치 정보 오류가 있다면 에러 메시지 팝업만 노출
-      if (error.message.includes('위치') || error.message.includes('Geolocation')) {
-        setErrorMessage('위치 정보를 가져올 수 없습니다. 위치 권한을 허용해 주세요.');
-        setErrorPopupVisible(true);
-        return;
-      }
-    } finally {
-      setIsFindingStores(false);
-      setIsWebSocketLoading(false);
-    }
-  };
 
   return (
     <div style={{ position: 'relative', width: '100%', height: '100%' }}>
@@ -716,70 +699,9 @@ const ShadeMapComponent = () => {
         onClose={closeErrorPopup}
       />
       
-      <div style={{
-        position: 'absolute',
-        top: '12px',
-        left: '12px',
-        zIndex: 1000,
-        display: 'flex',
-        flexDirection: 'column',
-        gap: '8px'
-      }}>
-        <button
-          onClick={handleLoadShades}
-          disabled={isLoading || isLocationLoading}
-          style={{
-            padding: '8px 12px',
-            background: '#ffffff',
-            border: '1px solid #cccccc',
-            borderRadius: '4px',
-            cursor: (isLoading || isLocationLoading) ? 'not-allowed' : 'pointer',
-            opacity: (isLoading || isLocationLoading) ? 0.7 : 1,
-            minWidth: '140px'
-          }}
-        >
-          {isLocationLoading ? '위치 확인 중...' : 
-           isLoading ? '그늘 로딩 중...' : 
-           '현재 위치 그늘'}
-        </button>
-        
-        <button
-          onClick={handleFindNearbyStores}
-          disabled={isFindingStores || isLocationLoading || isWebSocketLoading}
-          style={{
-            padding: '8px 12px',
-            background: '#ffffff',
-            border: '1px solid #007BFF',
-            borderRadius: '4px',
-            cursor: (isFindingStores || isLocationLoading || isWebSocketLoading) ? 'not-allowed' : 'pointer',
-            opacity: (isFindingStores || isLocationLoading || isWebSocketLoading) ? 0.7 : 1,
-            minWidth: '140px',
-            color: '#007BFF'
-          }}
-        >
-          {isFindingStores ? '가게 찾는 중...' : 
-           isLocationLoading ? '위치 확인 중...' : 
-           isWebSocketLoading ? '연결 중...' :
-           '주변 가게 찾기'}
-        </button>
-        
-        {locationError && (
-          <div style={{
-            padding: '6px 8px',
-            background: '#fff3cd',
-            border: '1px solid #ffeaa7',
-            borderRadius: '4px',
-            fontSize: '12px',
-            color: '#856404',
-            maxWidth: '200px'
-          }}>
-            {locationError}
-          </div>
-        )}
-      </div>
       <div ref={mapRef} style={{ width: '100%', height: '100%' }} />
     </div>
   );
-};
+});
 
 export default ShadeMapComponent;
