@@ -49,7 +49,7 @@ body {
 
 /* Main Title Style */
 .main-title {
-  font-size: 20px;
+  font-size: 24px;
   font-weight: 700;
   color: #ffae45;
   text-align: center;
@@ -64,10 +64,11 @@ body {
 
 .map-container {
   background-color: #ffffff;
-  border-radius: 12px;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+  border-radius: 80px;
+  box-shadow: 0 0 12px rgba(0, 0, 0, 0.3);
   overflow: hidden;
-  height: 480px;
+  height: 700px;
+  border: 1px solid #e0e0e0;
 }
 
 .map-area {
@@ -99,17 +100,14 @@ body {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 20px;
-  padding: 16px;
-  background-color: #f8f9fa;
+  background-color: #ffffff;
   border-radius: 12px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
 }
 
 .time-section,
 .weather-section {
-  font-size: 18px;
-  font-weight: 600;
+  font-size: 24px;
+  font-weight: 800;
   color: #212529;
 }
 
@@ -118,6 +116,10 @@ body {
   align-items: center;
   gap: 8px;
   color: #adb5bd;
+}
+
+.weather-icon {
+  font-size: 50px; /* 이 부분을 수정하여 아이콘 크기 조절 */
 }
 
 /* ===== FOOTER STYLES ===== */
@@ -151,7 +153,7 @@ body {
 .action-button {
   padding: 12px 20px;
   border-radius: 8px;
-  font-size: 14px;
+  font-size: 18px;
   font-weight: 600;
   cursor: pointer;
   transition: all 0.2s ease;
@@ -178,8 +180,8 @@ body {
 
 .store-button {
   background: #ffffff;
-  border: 1px solid #007BFF;
-  color: #007BFF;
+  border: 1px solid #007bff;
+  color: #007bff;
 }
 
 .store-button:hover:not(:disabled) {
@@ -202,6 +204,12 @@ body {
   font-size: 12px;
   color: #856404;
   text-align: center;
+}
+
+.ol-zoom-in,
+.ol-zoom-out {
+  width: 60px; /* 버튼 너비 조절 */
+  height: 60px; /* 버튼 높이 조절 */
 }
 
 /* ===== RESPONSIVE DESIGN ===== */
