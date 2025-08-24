@@ -42,7 +42,7 @@ const ShadeMapComponent = () => {
   const [errorMessage, setErrorMessage] = useState('');
 
   const API_KEY = "4DE48F63-BE67-3C6F-A4C4-CC34957CA90C";
-  const SHADES_API_BASE = 'http://localhost:8080/api/v1/shades';
+  const SHADES_API_BASE = `${process.env.REACT_APP_API_HOST}/api/v1/shades`;
 
   const SHADES_RADIUS = 50; // 그늘 반경
   const FETCH_SHOP_RADIUS = 100; // 가게 반경
@@ -586,7 +586,11 @@ const ShadeMapComponent = () => {
     
     setIsLoading(true);
     try {
-      const res = await fetch(url);
+      const res = await fetch(url, {
+        headers: new Headers({
+          "ngrok-skip-browser-warning": "69420",
+        }),
+      });
       const durationMs = Date.now() - startedAt;
       if (!res.ok) {
         console.error('[SHADE-STRIP][RESPONSE][ERROR_STATUS]', { status: res.status, durationMs });
