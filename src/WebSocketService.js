@@ -60,6 +60,7 @@ const WebSocketService = () => {
     });
   };
 
+  const SHOP_RADIUS = 100; // 가게 반경
   const sendBuildingRequest = async (location, radius = 100, onMessage) => {
     isLoading = true;
     try {

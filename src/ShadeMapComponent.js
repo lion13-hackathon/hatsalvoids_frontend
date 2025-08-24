@@ -44,6 +44,9 @@ const ShadeMapComponent = () => {
   const API_KEY = "4DE48F63-BE67-3C6F-A4C4-CC34957CA90C";
   const SHADES_API_BASE = 'http://localhost:8080/api/v1/shades';
 
+  const SHADES_RADIUS = 50; // 그늘 반경
+  const FETCH_SHOP_RADIUS = 100; // 가게 반경
+
   // 에러 팝업 닫기 함수
   const closeErrorPopup = () => {
     setErrorPopupVisible(false);
@@ -617,7 +620,7 @@ const ShadeMapComponent = () => {
       await fetchShades({
         latitude: location.latitude,
         longitude: location.longitude,
-        radius: 50,
+        radius: SHADES_RADIUS,
         time: currentTime,
         zoneId: 'Asia/Seoul'
       });
@@ -654,7 +657,7 @@ const ShadeMapComponent = () => {
       setIsWebSocketLoading(true);
       await webSocketService.sendBuildingRequest(
         location,
-        200, // 반경 200m
+        FETCH_SHOP_RADIUS, // 반경 200m
         (payload) => {
           console.info('[BUILDING][RECEIVED]', payload);
           
@@ -770,7 +773,7 @@ const ShadeMapComponent = () => {
           </div>
         )}
         
-        {currentLocation && (
+        {process.env.NODE_ENV === 'development' && currentLocation && (
           <div style={{
             padding: '6px 8px',
             background: '#d4edda',
@@ -784,7 +787,7 @@ const ShadeMapComponent = () => {
           </div>
         )}
         
-        {isWebSocketConnected && (
+        {process.env.NODE_ENV === 'development' && isWebSocketConnected && (
           <div style={{
             padding: '6px 8px',
             background: '#d1ecf1',
