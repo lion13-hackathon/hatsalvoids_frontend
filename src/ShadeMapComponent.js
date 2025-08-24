@@ -772,34 +772,6 @@ const ShadeMapComponent = () => {
             {locationError}
           </div>
         )}
-        
-        {process.env.NODE_ENV === 'development' && currentLocation && (
-          <div style={{
-            padding: '6px 8px',
-            background: '#d4edda',
-            border: '1px solid #c3e6cb',
-            borderRadius: '4px',
-            fontSize: '12px',
-            color: '#155724',
-            maxWidth: '200px'
-          }}>
-            위치: {currentLocation.latitude.toFixed(6)}, {currentLocation.longitude.toFixed(6)}
-          </div>
-        )}
-        
-        {process.env.NODE_ENV === 'development' && isWebSocketConnected && (
-          <div style={{
-            padding: '6px 8px',
-            background: '#d1ecf1',
-            border: '1px solid #bee5eb',
-            borderRadius: '4px',
-            fontSize: '12px',
-            color: '#0c5460',
-            maxWidth: '200px'
-          }}>
-            웹소켓 연결됨
-          </div>
-        )}
       </div>
       <div ref={mapRef} style={{ width: '100%', height: '100%' }} />
     </div>
