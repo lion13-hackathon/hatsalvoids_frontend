@@ -22,7 +22,7 @@ const WebSocketService = () => {
           return;
         }
 
-        socket = new window.SockJS("http://localhost:8080/ws/buildingSummary");
+        socket = new window.SockJS(`${process.env.REACT_APP_API_HOST}/ws/buildingSummary`);
 
         socket.onopen = function () {
           log("WebSocket 연결 성공");
@@ -60,7 +60,6 @@ const WebSocketService = () => {
     });
   };
 
-  const SHOP_RADIUS = 100; // 가게 반경
   const sendBuildingRequest = async (location, radius = 100, onMessage) => {
     isLoading = true;
     try {
