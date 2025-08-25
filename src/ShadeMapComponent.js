@@ -1,19 +1,25 @@
-import React, { useEffect, useRef, useState, useImperativeHandle, forwardRef } from 'react';
-import Map from 'ol/Map';
-import View from 'ol/View';
-import TileLayer from 'ol/layer/Tile';
-import VectorLayer from 'ol/layer/Vector';
-import VectorSource from 'ol/source/Vector';
-import XYZ from 'ol/source/XYZ';
-import { Feature } from 'ol';
-import { Polygon, Point } from 'ol/geom';
-import { Style, Fill, Stroke, Circle } from 'ol/style';
-import { fromLonLat, transform } from 'ol/proj';
-import proj4 from 'proj4';
-import { register } from 'ol/proj/proj4';
-import WebSocketService from './WebSocketService';
-import BuildingMarkerComponent from './BuildingMarkerComponent';
-import ErrorMessagePopup from './ErrorMessagePopup';
+import React, {
+  useEffect,
+  useRef,
+  useState,
+  useImperativeHandle,
+  forwardRef,
+} from "react";
+import Map from "ol/Map";
+import View from "ol/View";
+import TileLayer from "ol/layer/Tile";
+import VectorLayer from "ol/layer/Vector";
+import VectorSource from "ol/source/Vector";
+import XYZ from "ol/source/XYZ";
+import { Feature } from "ol";
+import { Polygon, Point } from "ol/geom";
+import { Style, Fill, Stroke, Circle } from "ol/style";
+import { fromLonLat, transform } from "ol/proj";
+import proj4 from "proj4";
+import { register } from "ol/proj/proj4";
+import WebSocketService from "./WebSocketService";
+import BuildingMarkerComponent from "./BuildingMarkerComponent";
+import ErrorMessagePopup from "./ErrorMessagePopup";
 
 const ShadeMapComponent = forwardRef((props, ref) => {
   const mapRef = useRef();
@@ -30,7 +36,7 @@ const ShadeMapComponent = forwardRef((props, ref) => {
   const userLocationLayerRef = useRef(null);
   const userLocationSourceRef = useRef(null);
   const locationUpdateTimerRef = useRef(null);
-  
+
   const [isLoading, setIsLoading] = useState(false);
   const [isLocationLoading, setIsLocationLoading] = useState(false);
   const [currentLocation, setCurrentLocation] = useState(null);
@@ -39,7 +45,7 @@ const ShadeMapComponent = forwardRef((props, ref) => {
   const [isWebSocketConnected, setIsWebSocketConnected] = useState(false);
   const [isWebSocketLoading, setIsWebSocketLoading] = useState(false);
   const [errorPopupVisible, setErrorPopupVisible] = useState(false);
-  const [errorMessage, setErrorMessage] = useState('');
+  const [errorMessage, setErrorMessage] = useState("");
 
   const API_KEY = "4DE48F63-BE67-3C6F-A4C4-CC34957CA90C";
   const SHADES_API_BASE = `${process.env.REACT_APP_API_HOST}/api/v1/shades`;
@@ -60,14 +66,14 @@ const ShadeMapComponent = forwardRef((props, ref) => {
           longitude: location.longitude,
           radius: SHADES_RADIUS,
           time: currentTime,
-          zoneId: 'Asia/Seoul'
+          zoneId: "Asia/Seoul",
         });
       } catch (error) {
-        console.error('[LOAD_SHADES][ERROR]', error);
+        console.error("[LOAD_SHADES][ERROR]", error);
         throw error;
       }
     },
-    
+
     findNearbyStores: async (location) => {
       try {
         // 기존 마커 제거 (팝업은 유지)
@@ -81,56 +87,56 @@ const ShadeMapComponent = forwardRef((props, ref) => {
           location,
           FETCH_SHOP_RADIUS, // 반경 100m
           (payload) => {
-            console.info('[BUILDING][RECEIVED]', payload);
-            
+            console.info("[BUILDING][RECEIVED]", payload);
+
             // 마커 추가 - 상세 로그 추가
             if (markerComponentRef.current && payload) {
-              console.info('[BUILDING][ADDING_MARKER]', {
+              console.info("[BUILDING][ADDING_MARKER]", {
                 buildingName: payload.buildingName,
                 coordinates: [payload.x, payload.y],
-                category: payload.category
+                category: payload.category,
               });
-              
+
               const result = markerComponentRef.current.addMarker(payload);
-              console.info('[BUILDING][MARKER_ADDED]', { 
+              console.info("[BUILDING][MARKER_ADDED]", {
                 success: !!result,
-                payload: payload 
+                payload: payload,
               });
             } else {
-              console.error('[BUILDING][MARKER_ADD_FAILED]', {
+              console.error("[BUILDING][MARKER_ADD_FAILED]", {
                 hasMarkerComponent: !!markerComponentRef.current,
                 hasPayload: !!payload,
-                payload: payload
+                payload: payload,
               });
             }
-            
+
             setIsWebSocketConnected(true);
             setIsWebSocketLoading(false);
           }
         );
       } catch (error) {
-        console.error('[FIND_NEARBY_STORES][ERROR]', error);
+        console.error("[FIND_NEARBY_STORES][ERROR]", error);
         throw error;
       } finally {
         setIsFindingStores(false);
         setIsWebSocketLoading(false);
       }
-    }
+    },
   }));
 
   // 에러 팝업 닫기 함수
   const closeErrorPopup = () => {
     setErrorPopupVisible(false);
-    setErrorMessage('');
+    setErrorMessage("");
   };
 
   // 사용자 위치 마커 생성
   const createUserLocationMarker = (latitude, longitude) => {
     const coordinates = fromLonLat([longitude, latitude]);
-    
+
     const feature = new Feature({
       geometry: new Point(coordinates),
-      isUserLocation: true
+      isUserLocation: true,
     });
 
     // 파란색 dot 스타일
@@ -138,13 +144,13 @@ const ShadeMapComponent = forwardRef((props, ref) => {
       image: new Circle({
         radius: 8,
         fill: new Fill({
-          color: '#2196F3' // 파란색
+          color: "#2196F3", // 파란색
         }),
         stroke: new Stroke({
-          color: '#FFFFFF',
-          width: 3
-        })
-      })
+          color: "#FFFFFF",
+          width: 3,
+        }),
+      }),
     });
 
     // 펄스 효과를 위한 외곽 원
@@ -152,13 +158,13 @@ const ShadeMapComponent = forwardRef((props, ref) => {
       image: new Circle({
         radius: 15,
         fill: new Fill({
-          color: 'rgba(33, 150, 243, 0.2)' // 투명한 파란색
-        })
-      })
+          color: "rgba(33, 150, 243, 0.2)", // 투명한 파란색
+        }),
+      }),
     });
 
     feature.setStyle([pulseStyle, userLocationStyle]);
-    feature.setId('user-location');
+    feature.setId("user-location");
 
     return feature;
   };
@@ -172,7 +178,7 @@ const ShadeMapComponent = forwardRef((props, ref) => {
     const userLocationSource = new VectorSource();
     const userLocationLayer = new VectorLayer({
       source: userLocationSource,
-      zIndex: 500 // 빌딩 위, 마커 아래
+      zIndex: 500, // 빌딩 위, 마커 아래
     });
 
     userLocationSourceRef.current = userLocationSource;
@@ -180,9 +186,9 @@ const ShadeMapComponent = forwardRef((props, ref) => {
 
     if (mapInstanceRef.current) {
       mapInstanceRef.current.addLayer(userLocationLayer);
-      console.info('[USER_LOCATION][LAYER_CREATED]', {
+      console.info("[USER_LOCATION][LAYER_CREATED]", {
         layerId: userLocationLayer.ol_uid,
-        zIndex: userLocationLayer.getZIndex()
+        zIndex: userLocationLayer.getZIndex(),
       });
     }
 
@@ -193,25 +199,29 @@ const ShadeMapComponent = forwardRef((props, ref) => {
   const updateUserLocationMarker = async () => {
     try {
       const location = await getCurrentLocation();
-      
+
       // 레이어 초기화
       initializeUserLocationLayer();
-      
+
       // 기존 사용자 위치 마커 제거
-      const existingFeature = userLocationSourceRef.current.getFeatureById('user-location');
+      const existingFeature =
+        userLocationSourceRef.current.getFeatureById("user-location");
       if (existingFeature) {
         userLocationSourceRef.current.removeFeature(existingFeature);
       }
-      
+
       // 새 사용자 위치 마커 생성 및 추가
-      const userMarker = createUserLocationMarker(location.latitude, location.longitude);
+      const userMarker = createUserLocationMarker(
+        location.latitude,
+        location.longitude
+      );
       userLocationSourceRef.current.addFeature(userMarker);
-      
-      console.info('[USER_LOCATION][UPDATED]', location);
-      
+
+      console.info("[USER_LOCATION][UPDATED]", location);
+
       return location;
     } catch (error) {
-      console.error('[USER_LOCATION][UPDATE_ERROR]', error);
+      console.error("[USER_LOCATION][UPDATE_ERROR]", error);
       return null;
     }
   };
@@ -242,16 +252,16 @@ const ShadeMapComponent = forwardRef((props, ref) => {
 
     // 그늘 레이어: zIndex 100 (가장 아래)
     const stripLayer = new VectorLayer({
-      renderMode: 'image',
+      renderMode: "image",
       source: stripSource,
-      zIndex: 100 // 그늘은 가장 아래
+      zIndex: 100, // 그늘은 가장 아래
     });
 
     // 빌딩 레이어: zIndex 200 (중간)
     const buildingLayer = new VectorLayer({
-      renderMode: 'image',
+      renderMode: "image",
       source: buildingSource,
-      zIndex: 200 // 빌딩은 그늘 위, 마커 아래
+      zIndex: 200, // 빌딩은 그늘 위, 마커 아래
     });
 
     // 지도 생성
@@ -262,18 +272,18 @@ const ShadeMapComponent = forwardRef((props, ref) => {
           source: new XYZ({
             url: `https://api.vworld.kr/req/wmts/1.0.0/${API_KEY}/Base/{z}/{y}/{x}.png`,
             maxZoom: 19,
-            reprojectionErrorThreshold: 0.5
-          })
+            reprojectionErrorThreshold: 0.5,
+          }),
         }),
         stripLayer,
-        buildingLayer
+        buildingLayer,
         // 마커 레이어와 사용자 위치 레이어는 별도 관리
       ],
       view: new View({
-        projection: 'EPSG:3857',
+        projection: "EPSG:3857",
         center: fromLonLat([127.3452384, 36.3593342]), // 기본 위치로 초기화
-        zoom: 18
-      })
+        zoom: 18,
+      }),
     });
 
     mapInstanceRef.current = map;
@@ -283,22 +293,27 @@ const ShadeMapComponent = forwardRef((props, ref) => {
       markerLayerRef,
       markerSourceRef,
       popupRef,
-      popupOverlayRef
+      popupOverlayRef,
     };
     // 마커 레이어를 zIndex 300으로 올려서 건물 이름(마커)이 항상 위에 보이도록 함
-    markerComponentRef.current = BuildingMarkerComponent(map, markerRefs, { markerLayerZIndex: 300 });
+    markerComponentRef.current = BuildingMarkerComponent(map, markerRefs, {
+      markerLayerZIndex: 300,
+    });
     markerComponentRef.current.setupMarkerClickHandler();
     markerComponentRef.current.setupMarkerHoverEffect();
-    
+
     // 레이어 순서 확인 및 디버깅
-    console.info('[MAP][LAYERS]', {
+    console.info("[MAP][LAYERS]", {
       totalLayers: map.getLayers().getLength(),
-      layers: map.getLayers().getArray().map((layer, idx) => ({
-        index: idx,
-        type: layer.constructor.name,
-        zIndex: layer.getZIndex(),
-        source: layer.getSource()?.constructor?.name
-      }))
+      layers: map
+        .getLayers()
+        .getArray()
+        .map((layer, idx) => ({
+          index: idx,
+          type: layer.constructor.name,
+          zIndex: layer.getZIndex(),
+          source: layer.getSource()?.constructor?.name,
+        })),
     });
 
     // 지도 클릭 이벤트는 마커 클릭 핸들러에서 처리
@@ -308,28 +323,28 @@ const ShadeMapComponent = forwardRef((props, ref) => {
     const startLocationTracking = () => {
       // 최초 위치 마커 생성
       updateUserLocationMarker();
-      
+
       // 10초마다 위치 업데이트
       locationUpdateTimerRef.current = setInterval(() => {
         updateUserLocationMarker();
       }, 10000); // 10초
-      
-      console.info('[USER_LOCATION][TRACKING_STARTED]');
+
+      console.info("[USER_LOCATION][TRACKING_STARTED]");
     };
 
     // 초기 위치 가져오기
     const initializeLocation = async () => {
       try {
         const location = await getCurrentLocation();
-        console.info('[MAP][INITIAL_LOCATION]', location);
+        console.info("[MAP][INITIAL_LOCATION]", location);
       } catch (error) {
-        console.warn('[MAP][INITIAL_LOCATION_FAILED]', error);
+        console.warn("[MAP][INITIAL_LOCATION_FAILED]", error);
       }
     };
-    
+
     // 초기 위치 가져오기 시작
     initializeLocation();
-    
+
     // 위치 추적 시작
     startLocationTracking();
 
@@ -337,16 +352,16 @@ const ShadeMapComponent = forwardRef((props, ref) => {
       // 타이머 정리
       if (locationUpdateTimerRef.current) {
         clearInterval(locationUpdateTimerRef.current);
-        console.info('[USER_LOCATION][TRACKING_STOPPED]');
+        console.info("[USER_LOCATION][TRACKING_STOPPED]");
       }
-      
+
       // 사용자 위치 레이어 제거
       if (userLocationLayerRef.current && map) {
         map.removeLayer(userLocationLayerRef.current);
         userLocationLayerRef.current = null;
         userLocationSourceRef.current = null;
       }
-      
+
       if (markerComponentRef.current) {
         markerComponentRef.current.removeMarkerLayer();
       }
@@ -358,12 +373,15 @@ const ShadeMapComponent = forwardRef((props, ref) => {
   useEffect(() => {
     if (currentLocation && mapInstanceRef.current) {
       const view = mapInstanceRef.current.getView();
-      const newCenter = fromLonLat([currentLocation.longitude, currentLocation.latitude]);
+      const newCenter = fromLonLat([
+        currentLocation.longitude,
+        currentLocation.latitude,
+      ]);
       view.animate({
         center: newCenter,
-        duration: 1000
+        duration: 1000,
       });
-      console.info('[MAP][CENTER_UPDATED]', currentLocation);
+      console.info("[MAP][CENTER_UPDATED]", currentLocation);
     }
   }, [currentLocation]);
 
@@ -371,7 +389,7 @@ const ShadeMapComponent = forwardRef((props, ref) => {
   const getCurrentLocation = () => {
     return new Promise((resolve, reject) => {
       if (!navigator.geolocation) {
-        reject(new Error('Geolocation이 지원되지 않는 브라우저입니다.'));
+        reject(new Error("Geolocation이 지원되지 않는 브라우저입니다."));
         return;
       }
 
@@ -384,36 +402,39 @@ const ShadeMapComponent = forwardRef((props, ref) => {
           const location = { latitude, longitude };
           setCurrentLocation(location);
           setIsLocationLoading(false);
-          console.info('[LOCATION][SUCCESS]', location);
+          console.info("[LOCATION][SUCCESS]", location);
           resolve(location);
         },
         (error) => {
           setIsLocationLoading(false);
-          let errorMessage = '위치 정보를 가져올 수 없습니다.';
-          
+          let errorMessage = "위치 정보를 가져올 수 없습니다.";
+
           switch (error.code) {
             case error.PERMISSION_DENIED:
-              errorMessage = '위치 정보 접근이 거부되었습니다.';
+              errorMessage = "위치 정보 접근이 거부되었습니다.";
               break;
             case error.POSITION_UNAVAILABLE:
-              errorMessage = '위치 정보를 사용할 수 없습니다.';
+              errorMessage = "위치 정보를 사용할 수 없습니다.";
               break;
             case error.TIMEOUT:
-              errorMessage = '위치 정보 요청이 시간 초과되었습니다.';
+              errorMessage = "위치 정보 요청이 시간 초과되었습니다.";
               break;
             default:
-              errorMessage = '알 수 없는 오류가 발생했습니다.';
+              errorMessage = "알 수 없는 오류가 발생했습니다.";
               break;
           }
-          
+
           setLocationError(errorMessage);
-          console.error('[LOCATION][ERROR]', { code: error.code, message: error.message });
+          console.error("[LOCATION][ERROR]", {
+            code: error.code,
+            message: error.message,
+          });
           reject(new Error(errorMessage));
         },
         {
           enableHighAccuracy: true,
           timeout: 10000,
-          maximumAge: 300000 // 5분
+          maximumAge: 300000, // 5분
         }
       );
     });
@@ -447,7 +468,7 @@ const ShadeMapComponent = forwardRef((props, ref) => {
 
   const transformRing5186To3857 = (ring) => {
     return (Array.isArray(ring) ? ring : []).map((c) =>
-      transform(c, 'EPSG:5186', 'EPSG:3857')
+      transform(c, "EPSG:5186", "EPSG:3857")
     );
   };
 
@@ -487,7 +508,8 @@ const ShadeMapComponent = forwardRef((props, ref) => {
       while (segIdx + 1 < cum.length && cum[segIdx + 1] < s) segIdx++;
       const segStartLen = cum[segIdx];
       const segEndLen = cum[segIdx + 1];
-      const localT = (s - segStartLen) / Math.max(1e-9, (segEndLen - segStartLen));
+      const localT =
+        (s - segStartLen) / Math.max(1e-9, segEndLen - segStartLen);
       const a = ring[segIdx % n];
       const b = ring[(segIdx + 1) % n];
       resampled.push(interpolatePoint(a, b, Math.min(1, Math.max(0, localT))));
@@ -513,10 +535,12 @@ const ShadeMapComponent = forwardRef((props, ref) => {
       const q0 = shr[i];
       const quad = [p0, p1, q1, q0, p0];
       const f = new Feature({ geometry: new Polygon([quad]) });
-      f.setStyle(new Style({
-        fill: new Fill({ color: 'rgba(230,230,230,0.7)' }), // 더 밝은 회색 그늘, 투명도 조정
-        stroke: new Stroke({ color: 'rgba(180,180,180,0.9)', width: 1 }) // 더 밝은 회색 테두리
-      }));
+      f.setStyle(
+        new Style({
+          fill: new Fill({ color: "rgba(230,230,230,0.7)" }), // 더 밝은 회색 그늘, 투명도 조정
+          stroke: new Stroke({ color: "rgba(180,180,180,0.9)", width: 1 }), // 더 밝은 회색 테두리
+        })
+      );
       features.push(f);
     }
     return features;
@@ -531,79 +555,95 @@ const ShadeMapComponent = forwardRef((props, ref) => {
    * @param {Array} result - [{ properties: ..., shadeGeometryResults: ... }, ...] 형태의 배열
    */
   const renderStripsFromResult = (result) => {
-    console.info('[SHADE-STRIP][RENDER_START]', { resultLength: Array.isArray(result) ? result.length : 0, result });
+    console.info("[SHADE-STRIP][RENDER_START]", {
+      resultLength: Array.isArray(result) ? result.length : 0,
+      result,
+    });
 
     stripSourceRef.current.clear();
     buildingSourceRef.current.clear();
     const features = [];
 
     if (!Array.isArray(result) || result.length === 0) {
-      console.warn('[SHADE-STRIP][RENDER] No data to render');
+      console.warn("[SHADE-STRIP][RENDER] No data to render");
       return;
     }
 
     result.forEach((item, idx) => {
-      console.debug('[SHADE-STRIP][ITEM]', { idx, item });
+      console.debug("[SHADE-STRIP][ITEM]", { idx, item });
 
       // 백엔드 응답 구조에 맞게 shadeGeometryResults를 사용
       const geo = item.shadeGeometryResults;
 
       if (!geo) {
-        console.warn('[SHADE-STRIP][NO_GEOMETRY]', { idx, item });
+        console.warn("[SHADE-STRIP][NO_GEOMETRY]", { idx, item });
         return;
       }
 
-      const originalRings = Array.isArray(geo.originalRings) ? geo.originalRings : [];
+      const originalRings = Array.isArray(geo.originalRings)
+        ? geo.originalRings
+        : [];
       const shadeRings = Array.isArray(geo.shadeRings) ? geo.shadeRings : [];
 
-      console.debug('[SHADE-STRIP][RINGS]', {
+      console.debug("[SHADE-STRIP][RINGS]", {
         idx,
         originalRingsCount: originalRings.length,
-        shadeRingsCount: shadeRings.length
+        shadeRingsCount: shadeRings.length,
       });
 
       const count = Math.min(originalRings.length, shadeRings.length);
       for (let r = 0; r < count; r++) {
-        const orig3857 = removeClosingDuplicate(transformRing5186To3857(originalRings[r]));
-        const shade3857 = removeClosingDuplicate(transformRing5186To3857(shadeRings[r]));
+        const orig3857 = removeClosingDuplicate(
+          transformRing5186To3857(originalRings[r])
+        );
+        const shade3857 = removeClosingDuplicate(
+          transformRing5186To3857(shadeRings[r])
+        );
 
-        console.debug('[SHADE-STRIP][TRANSFORMED]', {
+        console.debug("[SHADE-STRIP][TRANSFORMED]", {
           r,
           originalLength: orig3857.length,
-          shadeLength: shade3857.length
+          shadeLength: shade3857.length,
         });
 
         // 실제 건물 표시
         const buildingRingClosed = ensureClosed(orig3857);
         const buildingFeature = new Feature({
-          geometry: new Polygon([buildingRingClosed])
+          geometry: new Polygon([buildingRingClosed]),
         });
-        buildingFeature.setStyle(new Style({
-          fill: new Fill({ color: 'rgba(255,165,0,0.25)' }), // 빌딩 면 색상 밝게(투명도 높임)
-          stroke: new Stroke({ color: 'rgba(128,128,128,0.25)', width: 2 }) // 선 색상 회색 계열로 변경
-        }));
+        buildingFeature.setStyle(
+          new Style({
+            fill: new Fill({ color: "rgba(255,165,0,0.25)" }), // 빌딩 면 색상 밝게(투명도 높임)
+            stroke: new Stroke({ color: "rgba(128,128,128,0.25)", width: 2 }), // 선 색상 회색 계열로 변경
+          })
+        );
         buildingSourceRef.current.addFeature(buildingFeature);
 
         const quads = createQuadFeatures(orig3857, shade3857, 256);
         features.push(...quads);
 
-        console.debug('[SHADE-STRIP][QUADS_CREATED]', { r, quadsCount: quads.length });
+        console.debug("[SHADE-STRIP][QUADS_CREATED]", {
+          r,
+          quadsCount: quads.length,
+        });
       }
     });
 
     stripSourceRef.current.addFeatures(features);
-    console.info('[SHADE-STRIP][RENDER_COMPLETE]', {
+    console.info("[SHADE-STRIP][RENDER_COMPLETE]", {
       featuresCount: features.length,
-      buildingCount: buildingSourceRef.current.getFeatures().length
+      buildingCount: buildingSourceRef.current.getFeatures().length,
     });
 
     // 레이어 강제 새로고침 및 가시성 보장
-    const stripLayer = mapInstanceRef.current.getLayers().getArray().find(layer =>
-      layer.getSource() === stripSourceRef.current
-    );
-    const buildingLayer = mapInstanceRef.current.getLayers().getArray().find(layer =>
-      layer.getSource() === buildingSourceRef.current
-    );
+    const stripLayer = mapInstanceRef.current
+      .getLayers()
+      .getArray()
+      .find((layer) => layer.getSource() === stripSourceRef.current);
+    const buildingLayer = mapInstanceRef.current
+      .getLayers()
+      .getArray()
+      .find((layer) => layer.getSource() === buildingSourceRef.current);
 
     if (stripLayer) {
       stripLayer.setVisible(false);
@@ -611,7 +651,9 @@ const ShadeMapComponent = forwardRef((props, ref) => {
         stripLayer.setVisible(true);
         stripLayer.changed();
       }, 10);
-      console.info('[SHADE-STRIP][LAYER_REFRESH]', { stripLayerIndex: stripLayer.getZIndex() });
+      console.info("[SHADE-STRIP][LAYER_REFRESH]", {
+        stripLayerIndex: stripLayer.getZIndex(),
+      });
     }
 
     if (buildingLayer) {
@@ -620,7 +662,9 @@ const ShadeMapComponent = forwardRef((props, ref) => {
         buildingLayer.setVisible(true);
         buildingLayer.changed();
       }, 10);
-      console.info('[SHADE-STRIP][BUILDING_LAYER_REFRESH]', { buildingLayerIndex: buildingLayer.getZIndex() });
+      console.info("[SHADE-STRIP][BUILDING_LAYER_REFRESH]", {
+        buildingLayerIndex: buildingLayer.getZIndex(),
+      });
     }
 
     // 지도 전체 새로고침
@@ -628,13 +672,18 @@ const ShadeMapComponent = forwardRef((props, ref) => {
       mapInstanceRef.current.render();
     }, 50);
 
-    if (features.length > 0 || buildingSourceRef.current.getFeatures().length > 0) {
+    if (
+      features.length > 0 ||
+      buildingSourceRef.current.getFeatures().length > 0
+    ) {
       const extent = stripSourceRef.current.getExtent();
-      console.info('[SHADE-STRIP][FIT_VIEW]', { extent });
+      console.info("[SHADE-STRIP][FIT_VIEW]", { extent });
       // 그늘 렌더링 시에는 지도 이동하지 않도록 주석 처리
       // mapInstanceRef.current.getView().fit(extent, { padding: [40, 40, 40, 40], duration: 300 });
     } else {
-      console.warn('[SHADE-STRIP][NO_FEATURES] No features or buildings to display');
+      console.warn(
+        "[SHADE-STRIP][NO_FEATURES] No features or buildings to display"
+      );
     }
   };
 
@@ -645,7 +694,7 @@ const ShadeMapComponent = forwardRef((props, ref) => {
       longitude: String(longitude),
       radius: String(radius),
       time,
-      zoneId
+      zoneId,
     });
     return `${SHADES_API_BASE}?${search.toString()}`;
   };
@@ -653,8 +702,8 @@ const ShadeMapComponent = forwardRef((props, ref) => {
   const fetchShades = async (params) => {
     const url = buildShadesUrl(params);
     const startedAt = Date.now();
-    console.info('[SHADE-STRIP][REQUEST]', { url, params });
-    
+    console.info("[SHADE-STRIP][REQUEST]", { url, params });
+
     setIsLoading(true);
     try {
       const res = await fetch(url, {
@@ -663,56 +712,58 @@ const ShadeMapComponent = forwardRef((props, ref) => {
         }),
       });
       const durationMs = Date.now() - startedAt;
-      console.info('[SHADE-STRIP][RESPONSE]', { status: res.status, durationMs });
-      
+      console.info("[SHADE-STRIP][RESPONSE]", {
+        status: res.status,
+        durationMs,
+      });
+
       const data = await res.json();
-      console.info('[SHADE-STRIP][DATA]', {
+      console.info("[SHADE-STRIP][DATA]", {
         apiStatus: data && data.status,
         message: data && data.message,
-        resultLength: data && data.result ? data.result.length : 0
+        resultLength: data && data.result ? data.result.length : 0,
       });
 
       // API 응답의 status 확인
       if (data && data.status === 400) {
         // 400 에러인 경우 message와 함께 에러 객체 반환
-        throw new Error(data.message || '그늘 정보를 불러올 수 없습니다.');
+        throw new Error(data.message || "그늘 정보를 불러올 수 없습니다.");
       }
 
       if (!res.ok) {
-        console.error('[SHADE-STRIP][RESPONSE][ERROR_STATUS]', { status: res.status, durationMs });
+        console.error("[SHADE-STRIP][RESPONSE][ERROR_STATUS]", {
+          status: res.status,
+          durationMs,
+        });
         throw new Error(`HTTP ${res.status}`);
       }
 
       const result = Array.isArray(data && data.result) ? data.result : [];
       renderStripsFromResult(result);
-      
+
       // 성공 시에도 message가 있으면 반환
       return data;
     } catch (err) {
-      console.error('[SHADE-STRIP][FETCH_ERROR]', err);
+      console.error("[SHADE-STRIP][FETCH_ERROR]", err);
       throw err;
     } finally {
       setIsLoading(false);
     }
   };
 
-
-
   // 웹소켓 서비스 초기화
   // const webSocketService = WebSocketService(); // This line is now redundant as it's handled by useImperativeHandle
 
-
-
   return (
-    <div style={{ position: 'relative', width: '100%', height: '100%' }}>
+    <div style={{ position: "relative", width: "100%", height: "100%" }}>
       {/* 에러 팝업 */}
       <ErrorMessagePopup
         message={errorMessage}
         isVisible={errorPopupVisible}
         onClose={closeErrorPopup}
       />
-      
-      <div ref={mapRef} style={{ width: '100%', height: '100%' }} />
+
+      <div ref={mapRef} style={{ width: "100%", height: "100%" }} />
     </div>
   );
 });

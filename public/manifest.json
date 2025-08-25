@@ -1,11 +1,11 @@
 {
-  "short_name": "He always 거리",
-  "name": "He always 거리",
+  "short_name": "He ALWAYS 거리",
+  "name": "He ALWAYS 거리",
   "icons": [
     {
-      "src": "favicon.ico",
+      "src": "./images/walking.svg",
       "sizes": "64x64 32x32 24x24 16x16",
-      "type": "image/x-icon"
+      "type": "image/svg+xml"
     },
     {
       "src": "logo192.png",
