@@ -50,7 +50,7 @@ const ShadeMapComponent = forwardRef((props, ref) => {
   const API_KEY = "4DE48F63-BE67-3C6F-A4C4-CC34957CA90C";
   const SHADES_API_BASE = `${process.env.REACT_APP_API_HOST}/api/v1/shades`;
 
-  const SHADES_RADIUS = 50; // 그늘 반경
+  const SHADES_RADIUS = 100; // 그늘 반경
   const FETCH_SHOP_RADIUS = 100; // 가게 반경
 
   // 웹소켓 서비스 초기화
