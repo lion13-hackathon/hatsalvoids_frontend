@@ -6,17 +6,16 @@ const ErrorMessagePopup = ({ message, isVisible, onClose }) => {
   useEffect(() => {
     if (isVisible) {
       setIsClosing(false);
-      // 3초 후 자동으로 닫기
-      const timer = setTimeout(() => {
-        setIsClosing(true);
-        setTimeout(() => {
-          onClose();
-        }, 300); // 애니메이션 완료 후 실제로 닫기
-      }, 3000);
-
-      return () => clearTimeout(timer);
+      // 자동 닫기 제거 - 사용자가 명시적으로 닫을 때까지 유지
     }
   }, [isVisible]);
+
+  const handleClose = () => {
+    setIsClosing(true);
+    setTimeout(() => {
+      onClose();
+    }, 300);
+  };
 
   if (!isVisible) return null;
 
@@ -40,10 +39,36 @@ const ErrorMessagePopup = ({ message, isVisible, onClose }) => {
         color: '#ff8c00',
         fontSize: '14px',
         fontWeight: '500',
-        lineHeight: '1.4'
+        lineHeight: '1.4',
+        marginBottom: '12px'
       }}>
         {message}
       </div>
+      <button
+        onClick={handleClose}
+        style={{
+          backgroundColor: '#ff8c00',
+          color: 'white',
+          border: 'none',
+          borderRadius: '6px',
+          padding: '8px 16px',
+          fontSize: '13px',
+          fontWeight: '600',
+          cursor: 'pointer',
+          transition: 'all 0.2s ease',
+          width: '100%'
+        }}
+        onMouseEnter={(e) => {
+          e.target.style.backgroundColor = '#e67e00';
+          e.target.style.transform = 'translateY(-1px)';
+        }}
+        onMouseLeave={(e) => {
+          e.target.style.backgroundColor = '#ff8c00';
+          e.target.style.transform = 'translateY(0)';
+        }}
+      >
+        확인
+      </button>
       <style>
         {`
           @keyframes slideDown {

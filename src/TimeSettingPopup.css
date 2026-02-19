@@ -1,25 +1,11 @@
-.time-setting-popup-overlay {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background-color: rgba(0, 0, 0, 0.5);
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  z-index: 1000;
-  animation: fadeIn 0.3s ease-out;
-}
-
-.time-setting-popup {
+.time-setting-dropdown {
   background: white;
-  border-radius: 16px;
+  border-radius: 12px;
   padding: 24px;
-  width: 320px;
-  max-width: 90vw;
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.12);
-  animation: slideIn 0.3s ease-out;
+  margin-top: 16px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15);
+  animation: slideDown 0.3s ease-out;
+  border: 1px solid #e1e5e9;
 }
 
 .time-setting-header {
@@ -136,51 +122,33 @@
 }
 
 /* 애니메이션 */
-@keyframes fadeIn {
+@keyframes slideDown {
   from {
     opacity: 0;
+    transform: translateY(-20px);
+    max-height: 0;
   }
   to {
     opacity: 1;
+    transform: translateY(0);
+    max-height: 500px;
   }
 }
 
-@keyframes slideIn {
-  from {
-    opacity: 0;
-    transform: translateY(-20px) scale(0.95);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
+/* 드롭다운 닫기 애니메이션 */
+.time-setting-dropdown.closing {
+  animation: slideUp 0.3s ease-in;
 }
 
-/* 팝업 닫기 애니메이션 */
-.time-setting-popup-overlay.closing {
-  animation: fadeOut 0.3s ease-in;
-}
-
-.time-setting-popup.closing {
-  animation: slideOut 0.3s ease-in;
-}
-
-@keyframes fadeOut {
+@keyframes slideUp {
   from {
     opacity: 1;
+    transform: translateY(0);
+    max-height: 500px;
   }
   to {
     opacity: 0;
-  }
-}
-
-@keyframes slideOut {
-  from {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-  to {
-    opacity: 0;
-    transform: translateY(-20px) scale(0.95);
+    transform: translateY(-20px);
+    max-height: 0;
   }
 }

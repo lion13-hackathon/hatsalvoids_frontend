@@ -44,7 +44,7 @@ body {
 /* ===== MAIN STYLES ===== */
 .main {
   flex: 1;
-  padding: 20px 0 100px 0; /* 하단 버튼 영역을 위한 패딩 추가 */
+  padding: 20px 0;
 }
 
 /* Main Title Style */
@@ -130,17 +130,9 @@ body {
   margin-top: auto;
 }
 
-/* ===== BOTTOM BUTTON CONTAINER ===== */
-.bottom-button-container {
-  background-color: #ffffff;
-  border-top: 1px solid #e9ecef;
-  padding: 20px 0;
-  position: fixed;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  z-index: 1000;
-  box-shadow: 0 -2px 10px rgba(0, 0, 0, 0.1);
+/* ===== BUTTON CONTAINER ===== */
+.button-container {
+  margin-bottom: 24px;
 }
 
 .button-group {
@@ -213,12 +205,12 @@ body {
 }
 
 .time-button img {
-  filter: brightness(0.7);
+  filter: brightness(0) saturate(100%) invert(44%) sepia(7%) saturate(436%) hue-rotate(169deg) brightness(94%) contrast(87%);
   transition: filter 0.2s ease;
 }
 
 .time-button:hover img {
-  filter: brightness(0.5);
+  filter: brightness(0) saturate(100%) invert(25%) sepia(9%) saturate(607%) hue-rotate(169deg) brightness(96%) contrast(93%);
 }
 
 .location-error {
@@ -268,7 +260,7 @@ body {
     padding: 14px 20px;
   }
 
-  .bottom-button-container {
-    padding: 16px 0;
+  .button-container {
+    margin-bottom: 16px;
   }
 }

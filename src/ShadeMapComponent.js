@@ -11,9 +11,9 @@ import { Style, Fill, Stroke, Circle } from 'ol/style';
 import { fromLonLat, transform } from 'ol/proj';
 import proj4 from 'proj4';
 import { register } from 'ol/proj/proj4';
-import WebSocketService from './WebSocketService';
 import BuildingMarkerComponent from './BuildingMarkerComponent';
 import ErrorMessagePopup from './ErrorMessagePopup';
+import LoadingIndicator from './LoadingIndicator';
 
 const ShadeMapComponent = forwardRef((props, ref) => {
   const mapRef = useRef();
@@ -30,25 +30,20 @@ const ShadeMapComponent = forwardRef((props, ref) => {
   const userLocationLayerRef = useRef(null);
   const userLocationSourceRef = useRef(null);
   const locationUpdateTimerRef = useRef(null);
-  
+
   const [isLoading, setIsLoading] = useState(false);
   const [isLocationLoading, setIsLocationLoading] = useState(false);
   const [currentLocation, setCurrentLocation] = useState(null);
   const [locationError, setLocationError] = useState(null);
-  const [isFindingStores, setIsFindingStores] = useState(false);
-  const [isWebSocketConnected, setIsWebSocketConnected] = useState(false);
-  const [isWebSocketLoading, setIsWebSocketLoading] = useState(false);
   const [errorPopupVisible, setErrorPopupVisible] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
+  const [loadingMessage, setLoadingMessage] = useState('');
+  const [showLoading, setShowLoading] = useState(false);
 
   const API_KEY = "4DE48F63-BE67-3C6F-A4C4-CC34957CA90C";
   const SHADES_API_BASE = `${process.env.REACT_APP_API_HOST}/api/v1/shades`;
 
   const SHADES_RADIUS = 50; // 그늘 반경
-  const FETCH_SHOP_RADIUS = 100; // 가게 반경
-
-  // 웹소켓 서비스 초기화
-  const webSocketService = WebSocketService();
 
   // App.js에서 호출할 수 있는 메서드들
   useImperativeHandle(ref, () => ({
@@ -66,55 +61,6 @@ const ShadeMapComponent = forwardRef((props, ref) => {
         console.error('[LOAD_SHADES][ERROR]', error);
         throw error;
       }
-    },
-    
-    findNearbyStores: async (location) => {
-      try {
-        // 기존 마커 제거 (팝업은 유지)
-        if (markerComponentRef.current) {
-          markerComponentRef.current.clearMarkers();
-        }
-
-        // 웹소켓을 통해 주변 건물 정보 요청
-        setIsWebSocketLoading(true);
-        await webSocketService.sendBuildingRequest(
-          location,
-          FETCH_SHOP_RADIUS, // 반경 100m
-          (payload) => {
-            console.info('[BUILDING][RECEIVED]', payload);
-            
-            // 마커 추가 - 상세 로그 추가
-            if (markerComponentRef.current && payload) {
-              console.info('[BUILDING][ADDING_MARKER]', {
-                buildingName: payload.buildingName,
-                coordinates: [payload.x, payload.y],
-                category: payload.category
-              });
-              
-              const result = markerComponentRef.current.addMarker(payload);
-              console.info('[BUILDING][MARKER_ADDED]', { 
-                success: !!result,
-                payload: payload 
-              });
-            } else {
-              console.error('[BUILDING][MARKER_ADD_FAILED]', {
-                hasMarkerComponent: !!markerComponentRef.current,
-                hasPayload: !!payload,
-                payload: payload
-              });
-            }
-            
-            setIsWebSocketConnected(true);
-            setIsWebSocketLoading(false);
-          }
-        );
-      } catch (error) {
-        console.error('[FIND_NEARBY_STORES][ERROR]', error);
-        throw error;
-      } finally {
-        setIsFindingStores(false);
-        setIsWebSocketLoading(false);
-      }
     }
   }));
 
@@ -127,7 +73,7 @@ const ShadeMapComponent = forwardRef((props, ref) => {
   // 사용자 위치 마커 생성
   const createUserLocationMarker = (latitude, longitude) => {
     const coordinates = fromLonLat([longitude, latitude]);
-    
+
     const feature = new Feature({
       geometry: new Point(coordinates),
       isUserLocation: true
@@ -193,22 +139,22 @@ const ShadeMapComponent = forwardRef((props, ref) => {
   const updateUserLocationMarker = async () => {
     try {
       const location = await getCurrentLocation();
-      
+
       // 레이어 초기화
       initializeUserLocationLayer();
-      
+
       // 기존 사용자 위치 마커 제거
       const existingFeature = userLocationSourceRef.current.getFeatureById('user-location');
       if (existingFeature) {
         userLocationSourceRef.current.removeFeature(existingFeature);
       }
-      
+
       // 새 사용자 위치 마커 생성 및 추가
       const userMarker = createUserLocationMarker(location.latitude, location.longitude);
       userLocationSourceRef.current.addFeature(userMarker);
-      
+
       console.info('[USER_LOCATION][UPDATED]', location);
-      
+
       return location;
     } catch (error) {
       console.error('[USER_LOCATION][UPDATE_ERROR]', error);
@@ -260,7 +206,7 @@ const ShadeMapComponent = forwardRef((props, ref) => {
       layers: [
         new TileLayer({
           source: new XYZ({
-            url: `https://api.vworld.kr/req/wmts/1.0.0/${API_KEY}/Base/{z}/{y}/{x}.png`,
+            url: `https://api.vworld.kr/req/wmts/2.0.0/${API_KEY}/Base/{z}/{y}/{x}.png`,
             maxZoom: 19,
             reprojectionErrorThreshold: 0.5
           })
@@ -289,7 +235,7 @@ const ShadeMapComponent = forwardRef((props, ref) => {
     markerComponentRef.current = BuildingMarkerComponent(map, markerRefs, { markerLayerZIndex: 300 });
     markerComponentRef.current.setupMarkerClickHandler();
     markerComponentRef.current.setupMarkerHoverEffect();
-    
+
     // 레이어 순서 확인 및 디버깅
     console.info('[MAP][LAYERS]', {
       totalLayers: map.getLayers().getLength(),
@@ -308,12 +254,12 @@ const ShadeMapComponent = forwardRef((props, ref) => {
     const startLocationTracking = () => {
       // 최초 위치 마커 생성
       updateUserLocationMarker();
-      
+
       // 10초마다 위치 업데이트
       locationUpdateTimerRef.current = setInterval(() => {
         updateUserLocationMarker();
       }, 10000); // 10초
-      
+
       console.info('[USER_LOCATION][TRACKING_STARTED]');
     };
 
@@ -326,10 +272,10 @@ const ShadeMapComponent = forwardRef((props, ref) => {
         console.warn('[MAP][INITIAL_LOCATION_FAILED]', error);
       }
     };
-    
+
     // 초기 위치 가져오기 시작
     initializeLocation();
-    
+
     // 위치 추적 시작
     startLocationTracking();
 
@@ -339,14 +285,14 @@ const ShadeMapComponent = forwardRef((props, ref) => {
         clearInterval(locationUpdateTimerRef.current);
         console.info('[USER_LOCATION][TRACKING_STOPPED]');
       }
-      
+
       // 사용자 위치 레이어 제거
       if (userLocationLayerRef.current && map) {
         map.removeLayer(userLocationLayerRef.current);
         userLocationLayerRef.current = null;
         userLocationSourceRef.current = null;
       }
-      
+
       if (markerComponentRef.current) {
         markerComponentRef.current.removeMarkerLayer();
       }
@@ -390,7 +336,7 @@ const ShadeMapComponent = forwardRef((props, ref) => {
         (error) => {
           setIsLocationLoading(false);
           let errorMessage = '위치 정보를 가져올 수 없습니다.';
-          
+
           switch (error.code) {
             case error.PERMISSION_DENIED:
               errorMessage = '위치 정보 접근이 거부되었습니다.';
@@ -405,7 +351,7 @@ const ShadeMapComponent = forwardRef((props, ref) => {
               errorMessage = '알 수 없는 오류가 발생했습니다.';
               break;
           }
-          
+
           setLocationError(errorMessage);
           console.error('[LOCATION][ERROR]', { code: error.code, message: error.message });
           reject(new Error(errorMessage));
@@ -507,15 +453,17 @@ const ShadeMapComponent = forwardRef((props, ref) => {
 
     for (let i = 0; i < sampleCount; i++) {
       const iNext = (i + 1) % sampleCount;
-      const p0 = orr[i];
-      const p1 = orr[iNext];
-      const q1 = shr[iNext];
-      const q0 = shr[i];
+      const p0 = orr[i];        // 건물의 현재 점
+      const p1 = orr[iNext];    // 건물의 다음 점
+      const q1 = shr[iNext];    // 그늘의 대칭되는 다음 점
+      const q0 = shr[i];        // 그늘의 대칭되는 현재 점
+      
+      // 사각형 면적 생성: 건물 점 2개와 그늘 점 2개로 연결
       const quad = [p0, p1, q1, q0, p0];
       const f = new Feature({ geometry: new Polygon([quad]) });
       f.setStyle(new Style({
-        fill: new Fill({ color: 'rgba(230,230,230,0.7)' }), // 더 밝은 회색 그늘, 투명도 조정
-        stroke: new Stroke({ color: 'rgba(180,180,180,0.9)', width: 1 }) // 더 밝은 회색 테두리
+        fill: new Fill({ color: 'rgba(220,220,220,0.35)' }), // 더 연한 회색 면적 (명암 낮춤)
+        stroke: new Stroke({ color: 'rgba(200,200,200,0.2)', width: 0.3 }) // 더 연한 회색 테두리
       }));
       features.push(f);
     }
@@ -584,6 +532,7 @@ const ShadeMapComponent = forwardRef((props, ref) => {
         }));
         buildingSourceRef.current.addFeature(buildingFeature);
 
+        // 건물에서 그늘까지 연결된 면적 표시
         const quads = createQuadFeatures(orig3857, shade3857, 256);
         features.push(...quads);
 
@@ -654,8 +603,11 @@ const ShadeMapComponent = forwardRef((props, ref) => {
     const url = buildShadesUrl(params);
     const startedAt = Date.now();
     console.info('[SHADE-STRIP][REQUEST]', { url, params });
-    
+
     setIsLoading(true);
+    setShowLoading(true);
+    setLoadingMessage('그늘 정보를 불러오는 중입니다.');
+
     try {
       const res = await fetch(url, {
         headers: new Headers({
@@ -664,12 +616,20 @@ const ShadeMapComponent = forwardRef((props, ref) => {
       });
       const durationMs = Date.now() - startedAt;
       console.info('[SHADE-STRIP][RESPONSE]', { status: res.status, durationMs });
-      
+
       const data = await res.json();
+
+      // API 응답이 페이지네이션 객체로 변경됨: result.content 사용
+      const resultData = data && data.result;
+      const result = Array.isArray(resultData)
+        ? resultData
+        : (resultData && Array.isArray(resultData.content) ? resultData.content : []);
+
       console.info('[SHADE-STRIP][DATA]', {
         apiStatus: data && data.status,
         message: data && data.message,
-        resultLength: data && data.result ? data.result.length : 0
+        totalCounts: resultData && resultData.totalCounts,
+        resultLength: result.length
       });
 
       // API 응답의 status 확인
@@ -683,9 +643,14 @@ const ShadeMapComponent = forwardRef((props, ref) => {
         throw new Error(`HTTP ${res.status}`);
       }
 
-      const result = Array.isArray(data && data.result) ? data.result : [];
-      renderStripsFromResult(result);
+      // 렌더링 단계로 전환
+      setLoadingMessage('그늘을 지도에 표시하는 중입니다.');
       
+      // UI 업데이트를 위해 짧은 지연 후 렌더링 시작
+      await new Promise(resolve => setTimeout(resolve, 100));
+      
+      renderStripsFromResult(result);
+
       // 성공 시에도 message가 있으면 반환
       return data;
     } catch (err) {
@@ -693,25 +658,26 @@ const ShadeMapComponent = forwardRef((props, ref) => {
       throw err;
     } finally {
       setIsLoading(false);
+      setShowLoading(false);
+      setLoadingMessage('');
     }
   };
 
-
-
-  // 웹소켓 서비스 초기화
-  // const webSocketService = WebSocketService(); // This line is now redundant as it's handled by useImperativeHandle
-
-
-
   return (
     <div style={{ position: 'relative', width: '100%', height: '100%' }}>
+      {/* 로딩 인디케이터 */}
+      <LoadingIndicator
+        message={loadingMessage}
+        isVisible={showLoading}
+      />
+
       {/* 에러 팝업 */}
       <ErrorMessagePopup
         message={errorMessage}
         isVisible={errorPopupVisible}
         onClose={closeErrorPopup}
       />
-      
+
       <div ref={mapRef} style={{ width: '100%', height: '100%' }} />
     </div>
   );

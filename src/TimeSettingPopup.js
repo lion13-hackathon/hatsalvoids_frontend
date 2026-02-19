@@ -56,69 +56,67 @@ const TimeSettingPopup = ({ isVisible, onClose, onTimeSelect }) => {
   if (!isVisible) return null;
 
   return (
-    <div className={`time-setting-popup-overlay ${isClosing ? 'closing' : ''}`}>
-      <div className={`time-setting-popup ${isClosing ? 'closing' : ''}`}>
-        <div className="time-setting-header">
-          <h3>시간 설정</h3>
+    <div className={`time-setting-dropdown ${isClosing ? 'closing' : ''}`}>
+      <div className="time-setting-header">
+        <h3>시간 설정</h3>
+      </div>
+      
+      <div className="time-setting-content">
+        <div className="time-setting-row">
+          <label htmlFor="date-select">날짜</label>
+          <input
+            id="date-select"
+            type="date"
+            value={selectedDate}
+            onChange={(e) => setSelectedDate(e.target.value)}
+            className="time-setting-input"
+          />
         </div>
         
-        <div className="time-setting-content">
-          <div className="time-setting-row">
-            <label htmlFor="date-select">날짜</label>
-            <input
-              id="date-select"
-              type="date"
-              value={selectedDate}
-              onChange={(e) => setSelectedDate(e.target.value)}
-              className="time-setting-input"
-            />
-          </div>
-          
-          <div className="time-setting-row">
-            <label>시간</label>
-            <div className="time-selector">
-              <select
-                value={selectedHour}
-                onChange={(e) => setSelectedHour(e.target.value)}
-                className="time-setting-select"
-              >
-                <option value="">시</option>
-                {hourOptions.map(hour => (
-                  <option key={hour} value={hour}>{hour}시</option>
-                ))}
-              </select>
-              
-              <span className="time-separator">:</span>
-              
-              <select
-                value={selectedMinute}
-                onChange={(e) => setSelectedMinute(e.target.value)}
-                className="time-setting-select"
-              >
-                <option value="">분</option>
-                {minuteOptions.map(minute => (
-                  <option key={minute} value={minute}>{minute}분</option>
-                ))}
-              </select>
-            </div>
+        <div className="time-setting-row">
+          <label>시간</label>
+          <div className="time-selector">
+            <select
+              value={selectedHour}
+              onChange={(e) => setSelectedHour(e.target.value)}
+              className="time-setting-select"
+            >
+              <option value="">시</option>
+              {hourOptions.map(hour => (
+                <option key={hour} value={hour}>{hour}시</option>
+              ))}
+            </select>
+            
+            <span className="time-separator">:</span>
+            
+            <select
+              value={selectedMinute}
+              onChange={(e) => setSelectedMinute(e.target.value)}
+              className="time-setting-select"
+            >
+              <option value="">분</option>
+              {minuteOptions.map(minute => (
+                <option key={minute} value={minute}>{minute}분</option>
+              ))}
+            </select>
           </div>
         </div>
-        
-        <div className="time-setting-actions">
-          <button
-            onClick={handleTimeSelect}
-            disabled={!selectedDate || !selectedHour || !selectedMinute}
-            className="time-setting-button primary"
-          >
-            그늘 보기
-          </button>
-          <button
-            onClick={handleClose}
-            className="time-setting-button secondary"
-          >
-            닫기
-          </button>
-        </div>
+      </div>
+      
+      <div className="time-setting-actions">
+        <button
+          onClick={handleTimeSelect}
+          disabled={!selectedDate || !selectedHour || !selectedMinute}
+          className="time-setting-button primary"
+        >
+          그늘 보기
+        </button>
+        <button
+          onClick={handleClose}
+          className="time-setting-button secondary"
+        >
+          닫기
+        </button>
       </div>
     </div>
   );

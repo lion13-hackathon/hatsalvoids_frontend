@@ -1,7 +1,6 @@
 import React, { useState, useEffect, useRef } from "react";
 import "./App.css";
 import ShadeMapComponent from "./ShadeMapComponent";
-import WebSocketService from "./WebSocketService";
 import ErrorMessagePopup from "./ErrorMessagePopup";
 import TimeSettingPopup from "./TimeSettingPopup";
 
@@ -22,15 +21,9 @@ function App() {
   const [isLocationLoading, setIsLocationLoading] = useState(false);
   const [currentLocation, setCurrentLocation] = useState(null);
   const [locationError, setLocationError] = useState(null);
-  const [isFindingStores, setIsFindingStores] = useState(false);
-  const [isWebSocketConnected, setIsWebSocketConnected] = useState(false);
-  const [isWebSocketLoading, setIsWebSocketLoading] = useState(false);
   const [errorPopupVisible, setErrorPopupVisible] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
   const [timeSettingPopupVisible, setTimeSettingPopupVisible] = useState(false);
-
-  // 웹소켓 서비스 초기화
-  const webSocketService = WebSocketService();
 
   // 에러 팝업 닫기 함수
   const closeErrorPopup = () => {
@@ -60,7 +53,7 @@ function App() {
       // ShadeMapComponent에 그늘 로드 요청 전달
       if (shadeMapRef.current) {
         const result = await shadeMapRef.current.loadShades(location, selectedTime);
-        
+
         // API 응답의 message가 있는 경우 팝업으로 표시
         if (result && result.message) {
           console.info('[HANDLE_TIME_SELECT][API_MESSAGE]', result.message);
@@ -88,8 +81,8 @@ function App() {
     }
   };
 
-  // 현재 위치 가져오기 함수
-  const getCurrentLocation = () => {
+  // 현재 위치 가져오기 함수 (재시도 로직 포함)
+  const getCurrentLocation = (retryCount = 0, maxRetries = 5) => {
     return new Promise((resolve, reject) => {
       if (!navigator.geolocation) {
         reject(new Error("Geolocation이 지원되지 않는 브라우저입니다."));
@@ -98,6 +91,8 @@ function App() {
 
       setIsLocationLoading(true);
       setLocationError(null);
+
+      console.info(`[LOCATION][ATTEMPT] 시도 ${retryCount + 1}/${maxRetries + 1}`);
 
       navigator.geolocation.getCurrentPosition(
         (position) => {
@@ -109,30 +104,48 @@ function App() {
           resolve(location);
         },
         (error) => {
-          setIsLocationLoading(false);
-          let errorMessage = "위치 정보를 가져올 수 없습니다.";
-
-          switch (error.code) {
-            case error.PERMISSION_DENIED:
-              errorMessage = "위치 정보 접근이 거부되었습니다.";
-              break;
-            case error.POSITION_UNAVAILABLE:
-              errorMessage = "위치 정보를 사용할 수 없습니다.";
-              break;
-            case error.TIMEOUT:
-              errorMessage = "위치 정보 요청이 시간 초과되었습니다.";
-              break;
-            default:
-              errorMessage = "알 수 없는 오류가 발생했습니다.";
-              break;
-          }
-
-          setLocationError(errorMessage);
           console.error("[LOCATION][ERROR]", {
+            attempt: retryCount + 1,
             code: error.code,
             message: error.message,
           });
-          reject(new Error(errorMessage));
+
+          // POSITION_UNAVAILABLE 또는 TIMEOUT 에러이고 재시도 횟수가 남아있으면 재시도
+          if (
+            (error.code === error.POSITION_UNAVAILABLE || error.code === error.TIMEOUT) &&
+            retryCount < maxRetries
+          ) {
+            console.warn(`[LOCATION][RETRY] ${retryCount + 1}번째 재시도...`);
+            
+            // 1초 후 재시도 (점진적 지연: 1초, 2초, 3초, 4초, 5초)
+            setTimeout(() => {
+              getCurrentLocation(retryCount + 1, maxRetries)
+                .then(resolve)
+                .catch(reject);
+            }, (retryCount + 1) * 1000);
+          } else {
+            // 재시도 실패 또는 다른 에러
+            setIsLocationLoading(false);
+            let errorMessage = "위치 정보를 가져올 수 없습니다.";
+
+            switch (error.code) {
+              case error.PERMISSION_DENIED:
+                errorMessage = "위치 정보 접근이 거부되었습니다. 브라우저 설정에서 위치 권한을 허용해주세요.";
+                break;
+              case error.POSITION_UNAVAILABLE:
+                errorMessage = `위치 정보를 사용할 수 없습니다.`;
+                break;
+              case error.TIMEOUT:
+                errorMessage = `위치 정보 요청이 시간 초과되었습니다.`;
+                break;
+              default:
+                errorMessage = "알 수 없는 오류가 발생했습니다.";
+                break;
+            }
+
+            setLocationError(errorMessage);
+            reject(new Error(errorMessage));
+          }
         },
         {
           enableHighAccuracy: true,
@@ -160,7 +173,7 @@ function App() {
       // ShadeMapComponent에 그늘 로드 요청 전달
       if (shadeMapRef.current) {
         const result = await shadeMapRef.current.loadShades(location, currentTime);
-        
+
         // API 응답의 message가 있는 경우 팝업으로 표시
         if (result && result.message) {
           console.info('[HANDLE_LOAD_SHADES][API_MESSAGE]', result.message);
@@ -188,39 +201,6 @@ function App() {
     }
   };
 
-  // 주변 가게 찾기 함수
-  const handleFindNearbyStores = async () => {
-    try {
-      setIsFindingStores(true);
-
-      // 현재 위치 가져오기
-      const location = await getCurrentLocation();
-
-      // ShadeMapComponent에 주변 가게 찾기 요청 전달
-      if (shadeMapRef.current) {
-        await shadeMapRef.current.findNearbyStores(location);
-      }
-
-      console.info("[FIND_NEARBY_STORES][SUCCESS]", location);
-    } catch (error) {
-      console.error("[FIND_NEARBY_STORES][ERROR]", error);
-
-      // 위치 정보 오류가 있다면 에러 메시지 팝업만 노출
-      if (
-        error.message.includes("위치") ||
-        error.message.includes("Geolocation")
-      ) {
-        setErrorMessage(
-          "위치 정보를 가져올 수 없습니다. 위치 권한을 허용해 주세요."
-        );
-        setErrorPopupVisible(true);
-        return;
-      }
-    } finally {
-      setIsFindingStores(false);
-      setIsWebSocketLoading(false);
-    }
-  };
 
   useEffect(() => {
     // 1. 현재 시간 업데이트
@@ -344,6 +324,43 @@ function App() {
                 </div>
               </div>
               <h1 className="main-title">지금, 어디로 가시나요?</h1>
+              
+              {/* 버튼 영역 */}
+              <div className="button-container">
+                <div className="button-group">
+                  <button
+                    onClick={openTimeSettingPopup}
+                    className="action-button time-button"
+                    title="시간대 그늘 보기"
+                  >
+                    <img src="images/clock.svg" alt="시간 설정" width={24} height={24} />
+                  </button>
+
+                  <button
+                    onClick={handleLoadShades}
+                    disabled={isLoading || isLocationLoading}
+                    className="action-button shade-button"
+                  >
+                    {isLocationLoading
+                      ? "위치 확인 중..."
+                      : isLoading
+                        ? "그늘 로딩 중..."
+                        : "그늘 보기"}
+                  </button>
+                </div>
+
+                {/* 시간 설정 팝업 (드롭다운 형태) */}
+                <TimeSettingPopup
+                  isVisible={timeSettingPopupVisible}
+                  onClose={closeTimeSettingPopup}
+                  onTimeSelect={handleTimeSelect}
+                />
+
+                {locationError && (
+                  <div className="location-error">{locationError}</div>
+                )}
+              </div>
+
               <div className="map-container">
                 <ShadeMapComponent ref={shadeMapRef} />
               </div>
@@ -351,65 +368,11 @@ function App() {
           </section>
         </main>
 
-        {/* 하단 버튼 영역 */}
-        <div className="bottom-button-container">
-          <div className="container">
-            <div className="button-group">
-              <button
-                onClick={openTimeSettingPopup}
-                className="action-button time-button"
-                title="시간 설정"
-              >
-                <img src="images/settings.svg" alt="설정" width={20} height={20} />
-              </button>
-
-              <button
-                onClick={handleLoadShades}
-                disabled={isLoading || isLocationLoading}
-                className="action-button shade-button"
-              >
-                {isLocationLoading
-                  ? "위치 확인 중..."
-                  : isLoading
-                  ? "그늘 로딩 중..."
-                  : "그늘 보기"}
-              </button>
-
-              <button
-                onClick={handleFindNearbyStores}
-                disabled={
-                  isFindingStores || isLocationLoading || isWebSocketLoading
-                }
-                className="action-button store-button"
-              >
-                {isFindingStores
-                  ? "가게 찾는 중..."
-                  : isLocationLoading
-                  ? "위치 확인 중..."
-                  : isWebSocketLoading
-                  ? "연결 중..."
-                  : "주변 가게 찾기"}
-              </button>
-            </div>
-
-            {locationError && (
-              <div className="location-error">{locationError}</div>
-            )}
-          </div>
-        </div>
-
         {/* 에러 팝업 */}
         <ErrorMessagePopup
           message={errorMessage}
           isVisible={errorPopupVisible}
           onClose={closeErrorPopup}
-        />
-
-        {/* 시간 설정 팝업 */}
-        <TimeSettingPopup
-          isVisible={timeSettingPopupVisible}
-          onClose={closeTimeSettingPopup}
-          onTimeSelect={handleTimeSelect}
         />
       </div>
     </>
